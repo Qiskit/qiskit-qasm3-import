@@ -123,7 +123,8 @@ class Qubit(Type):
 @typing.final
 class HardwareQubit(Type):
     """A hardware qubit.
-    This corresponds a hardware qubits referenced in Terra's :class:`~qiskit.transpiler.TranspilerLayout`."""
+    This corresponds a hardware qubits referenced in Terra's :class:`~qiskit.transpiler.TranspilerLayout`.
+    """
 
     __slots__ = ()
 
@@ -137,9 +138,9 @@ class Int(Type):
     a Python integer, but can also be the type of the Qiskit :class:`~qiskit.circuit.Parameter` used
     to represent ``for``-loop variables."""
 
-    __slots__ = ("size", "const")
+    __slots__ = ("const", "size")
 
-    def __init__(self, const: bool = False, size: typing.Optional[int] = None):
+    def __init__(self, const: bool = False, size: int | None = None):
         self.const = const
         self.size = size
 
@@ -157,9 +158,9 @@ class Int(Type):
 class Uint(Type):
     """An unsigned integer value."""
 
-    __slots__ = ("size", "const")
+    __slots__ = ("const", "size")
 
-    def __init__(self, const: bool = False, size: typing.Optional[int] = None):
+    def __init__(self, const: bool = False, size: int | None = None):
         self.const = const
         self.size = size
 
@@ -178,9 +179,9 @@ class Float(Type):
     """A floating-point type.  Terra can use this either in a constant form as a Python ``float``,
     or as a :class:`~qiskit.circuit.Parameter`."""
 
-    __slots__ = ("size", "const")
+    __slots__ = ("const", "size")
 
-    def __init__(self, const: bool = False, size: typing.Optional[int] = None):
+    def __init__(self, const: bool = False, size: int | None = None):
         self.const = const
         self.size = size
 
@@ -200,9 +201,9 @@ class Angle(Type):
     OpenQASM angle is integer-like), but Terra currently treats them as interchangeable.  This might
     change in the future."""
 
-    __slots__ = ("size", "const")
+    __slots__ = ("const", "size")
 
-    def __init__(self, const: bool = False, size: typing.Optional[int] = None):
+    def __init__(self, const: bool = False, size: int | None = None):
         self.const = const
         self.size = size
 

@@ -14,7 +14,7 @@
 __version__ = "0.6.0"
 VERSION_PARTS = tuple(int(part) for part in __version__.split("."))
 
-__all__ = ["parse", "convert", "ConversionError"]
+__all__ = ["ConversionError", "convert", "parse"]
 
-from .api import parse, convert
+from .api import convert, parse
 from .exceptions import ConversionError

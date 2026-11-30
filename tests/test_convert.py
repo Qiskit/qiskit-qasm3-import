@@ -14,20 +14,18 @@ import math
 import numpy as np
 import packaging.version
 import pytest
-
 import qiskit
 from qiskit.circuit import (
-    QuantumCircuit,
-    QuantumRegister,
     ClassicalRegister,
     Clbit,
+    QuantumCircuit,
+    QuantumRegister,
     Qubit,
 )
 from qiskit.quantum_info import Operator
-from qiskit.transpiler import TranspileLayout, Layout
+from qiskit.transpiler import Layout, TranspileLayout
 
-from qiskit_qasm3_import import parse, ConversionError
-
+from qiskit_qasm3_import import ConversionError, parse
 
 # We don't care about pre/post specifiers.
 QISKIT_VERSION = packaging.version.parse(qiskit.__version__)
@@ -248,11 +246,10 @@ def test_undeclared_physical_qubits_in_control_flow():
     expected = QuantumCircuit([Qubit() for _ in range(10)], cr)
     with expected.if_test((cr[0], True)):
         expected.h(7)
-    with expected.while_loop((cr, 0)):
-        with expected.while_loop((cr[0], False)):
-            expected.h(3)
-            expected.cx(3, 9)
-            expected.measure([3, 9], [0, 1])
+    with expected.while_loop((cr, 0)), expected.while_loop((cr[0], False)):
+        expected.h(3)
+        expected.cx(3, 9)
+        expected.measure([3, 9], [0, 1])
     expected.h(9)
     assert qc == expected
 
@@ -1098,7 +1095,7 @@ def test_for_loop_range():
         }
     """
     qc = parse(source)
-    assert qc.data[0].operation.params[0] == range(0, 3)
+    assert qc.data[0].operation.params[0] == range(3)
 
 
 def test_for_loop_rejects_bad_range():
@@ -1253,8 +1250,6 @@ def test_hardware_mode_and_user_gates():
 
 
 def test_box_statements():
-    # pylint: disable=no-member
-
     source = """
         include 'stdgates.inc';
         qubit a;
@@ -1277,15 +1272,12 @@ def test_box_statements():
         expected = QuantumCircuit([Qubit(), Qubit()])
         with expected.box():
             expected.x(0)
-        with expected.box(duration=1.0, unit="ms"):
-            with expected.box(duration=2, unit="dt"):
-                expected.cz(0, 1)
+        with expected.box(duration=1.0, unit="ms"), expected.box(duration=2, unit="dt"):
+            expected.cz(0, 1)
         assert qc == expected
 
 
 def test_annotated_boxes():
-    # pylint: disable=no-member
-
     source = """
         OPENQASM 3.0;
         @my.str hello, world
@@ -1306,7 +1298,6 @@ def test_annotated_boxes():
         return
 
     # This import only works in Qiskit 2.1+, which we just checked for.
-    # pylint: disable=import-outside-toplevel,import-error,no-name-in-module
     from qiskit.circuit import annotation
 
     class MyInt(annotation.Annotation):
@@ -1333,10 +1324,6 @@ def test_annotated_boxes():
 
         def __eq__(self, other):
             return isinstance(other, NoPayload) and self.namespace == other.namespace
-
-    # When using Qiskit < 2.1, pylint can't tell that the `annotation` parameter in `dump` is
-    # necessary for satisfying base-class requirements, even if the tests don't use it.
-    # pylint: disable=unused-argument
 
     class MySerializer(annotation.OpenQASM3Serializer):
         def load(self, namespace, payload):
@@ -1377,7 +1364,9 @@ def test_annotated_boxes():
         },
     )
     expected = QuantumCircuit()
-    with expected.box([MyInt(4), MyStr("hello, world")]):
-        with expected.box([NoPayload("special_unhandled"), NoPayload(), NoPayload()]):
-            pass
+    with (
+        expected.box([MyInt(4), MyStr("hello, world")]),
+        expected.box([NoPayload("special_unhandled"), NoPayload(), NoPayload()]),
+    ):
+        pass
     assert qc == expected

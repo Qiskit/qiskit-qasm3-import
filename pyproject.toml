@@ -1,76 +1,49 @@
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "qiskit-qasm3-import"
+readme = { file = "README.md", content-type = "text/markdown; variant=GFM" }
+description = "Importer for parsing OpenQASM 3 strings into Qiskit circuits"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = [ "LICENSE" ]
+authors = [
+    { name = "Jake Lishman", email = "jake.lishman@ibm.com" },
+    { name = "Qiskit Development Team", email = "qiskit@us.ibm.com" },
+]
+dependencies = [
+    "qiskit>=0.37.0",
+    "openqasm3[parser]>=0.4,<2.0",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://www.ibm.com/quantum/qiskit"
+Documentation = "https://qiskit.github.io/qiskit-qasm3-import/"
+Changelog = "https://qiskit.github.io/qiskit-qasm3-import/release_notes.html"
+Repository = "https://github.com/Qiskit/qiskit-qasm3-import"
+Issues = "https://github.com/Qiskit/qiskit-qasm3-import/issues"
+[project.optional-dependencies]
+# This is a dummy option for now, just added for consistency, and in case we
+# want to add more extras in the future.
+all = []
+
+[dependency-groups]
+dev = [
+    "black~=26.1",
+    "ruff==0.17.6",
+    "pytest>=6.0",
+    "reno>=3.4.0",
+    "Sphinx>=4.0",
+    "qiskit_sphinx_theme~=1.16.0",
+    "packaging~=24.0",
+]
+
+[tool.setuptools.dynamic]
+version.attr = "qiskit_qasm3_import.__version__"
 
 [tool.black]
 line-length = 100
-target-version = ["py38", "py39", "py310", "py311"]
-
-[tool.pylint.main]
-# Minimum supported Python version.
-py-version = "3.8"
-[tool.pylint.basic]
-# Naming convention for objects that do not require docstrings.
-no-docstring-rgx = "^_"
-[tool.pylint.classes]
-# List of method names used to declare (i.e. assign) instance attributes.
-defining-attr-methods = ["__init__", "__new__", "setUp", "__post_init__"]
-# List of member names, which should be excluded from the protected access
-# warning.
-exclude-protected = ["_asdict", "_fields", "_replace", "_source", "_make"]
-# List of valid names for the first argument in a class method.
-valid-classmethod-first-arg = ["cls"]
-# List of valid names for the first argument in a metaclass class method.
-valid-metaclass-classmethod-first-arg = ["cls"]
-[tool.pylint.exceptions]
-# Exceptions that will emit a warning when caught.
-overgeneral-exceptions = ["BaseException"]
-[tool.pylint."messages control"]
-disable = [
-    "bad-indentation",
-    "bad-inline-option",
-    "deprecated-pragma",
-    "duplicate-code",
-    "file-ignored",
-    "fixme",
-    "invalid-name",
-    "line-too-long",
-    "locally-disabled",
-    "not-context-manager",  # Too many false negatives.
-    "missing-class-docstring",
-    "missing-final-newline",
-    "missing-function-docstring",
-    "missing-module-docstring",
-    "multiple-statements",
-    "raw-checker-failed",
-    "redefined-builtin",
-    "redefined-outer-name",
-    "suppressed-message",
-    "too-few-public-methods",
-    "too-many-public-methods",
-    "too-many-arguments",
-    "too-many-instance-attributes",
-    "too-many-lines",
-    "too-many-locals",
-    "trailing-whitespace",
-    "ungrouped-imports",
-    "unknown-option-value",
-    "unnecessary-semicolon",
-    "unneeded-not",
-    "unused-wildcard-import",
-    "use-implicit-booleaness-not-len",
-    "use-symbolic-message-instead",
-    "useless-option-value",
-    "useless-suppression",
-    "wrong-import-order",
-    "wrong-import-position",
-]
-[tool.pylint.variables]
-# Tells whether unused global variables should be treated as a violation.
-allow-global-unused-variables = true
-# A regular expression matching the name of dummy variables (i.e. expected to not
-# be used).
-dummy-variables-rgx = "_.*"
-ignored-argument-names = "_.*"
-# List of qualified module names which can have objects that can redefine builtins.
-redefining-builtins-modules = ["six.moves", "past.builtins", "future.builtins", "builtins", "io"]
+target-version = ["py311", "py312", "py313", "py314", "py315"]

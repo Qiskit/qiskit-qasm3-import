@@ -18,30 +18,21 @@ output types would be rather confusing.  For now, it's much easier to split into
 specialised resolvers that can bail out early when they encounter things that are outside their
 scope, rather than trying to build a whole new internal IR to handle everything at once."""
 
-# In a few places, we need to check that the types of two `types.Type` instances are
-# specifically the same.
-# pylint: disable=unidiomatic-typecheck
-
-# The binary operator rules are just complicated.  Early return is probably the easiest.
-# pylint: disable=too-many-return-statements,too-many-branches
-
-
 __all__ = ["ValueResolver", "resolve_condition"]
 
-from typing import Any, Iterable, Tuple, Union, cast
+from collections.abc import Iterable
+from typing import Any, cast
 
 from openqasm3 import ast
 from openqasm3.visitor import QASMVisitor
 from qiskit.circuit import Clbit, Qubit
 
-from . import types
+from . import state, types
+from .data import Scope, Symbol
 from .exceptions import raise_from_node
-from .data import Symbol, Scope
-from . import state
 
-
-_IntegerT = Union[types.Never, types.Int, types.Uint]
-_NumericT = Union[types.Uint, types.Int, types.Float]
+_IntegerT = types.Never | types.Int | types.Uint
+_NumericT = types.Uint | types.Int | types.Float
 
 
 def join_integer_types(left: _IntegerT, right: _IntegerT) -> _IntegerT:
@@ -84,19 +75,17 @@ class ValueResolver(QASMVisitor):
 
     __slots__ = ("_context", "_strict")
 
-    # pylint: disable=no-self-use
-
     def __init__(self, context: state.State, strict: bool = True):
         self._context = context
         self._strict = strict
 
-    def resolve(self, node: ast.Expression) -> Tuple[Any, types.Type]:
+    def resolve(self, node: ast.Expression) -> tuple[Any, types.Type]:
         """The entry point to the resolver, resolving the AST node into a 2-tuple of a relevant
         Qiskit type, and the :class:`.Type` that it is an instance of."""
 
         return self.visit(node)
 
-    def visit(self, node: ast.QASMNode, context: None = None) -> Tuple[Any, types.Type]:
+    def visit(self, node: ast.QASMNode, context: None = None) -> tuple[Any, types.Type]:
         value, type = super().visit(node)
         if isinstance(type, types.Error):
             raise_from_node(node, "type error")
@@ -201,7 +190,7 @@ class ValueResolver(QASMVisitor):
             raise_from_node(node, f"unsupported binary operation '{node.op.name}'")
         lhs_value, lhs_type = self.visit(node.lhs)
         rhs_value, rhs_type = self.visit(node.rhs)
-        out_type: Union[None, types.Type] = None
+        out_type: None | types.Type = None
 
         # First, handle the simple implicit promotion rules for the standard numeric types (i.e. not
         # angle).
@@ -282,7 +271,7 @@ class ValueResolver(QASMVisitor):
         collection_type: types.Type,
         indexer: ast.IndexElement,
         base: ast.QASMNode,
-    ) -> Tuple[Any, types.Type]:
+    ) -> tuple[Any, types.Type]:
         if not isinstance(collection_type, (types.BitArray, types.QubitArray)):
             raise_from_node(
                 base,
@@ -322,7 +311,7 @@ class ValueResolver(QASMVisitor):
 
 def resolve_condition(
     node: ast.Expression, context: state.State
-) -> Union[Tuple[Clbit, bool], Tuple[Iterable[Clbit], int]]:
+) -> tuple[Clbit, bool] | tuple[Iterable[Clbit], int]:
     """A resolver for conditions that can be converted into Qiskit's very basic equality form
     of either ``Clbit == bool`` or ``ClassicalRegister == int``.
 

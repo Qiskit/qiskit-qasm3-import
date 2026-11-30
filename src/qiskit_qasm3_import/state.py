@@ -9,20 +9,17 @@
 # Any modifications or derivative works of this code must retain this copyright notice, and modified
 # files need to carry a notice indicating that they have been altered from the originals.
 
-import re
 import enum
-from typing import Optional, Union
 import itertools
 import math
+import re
 
-from qiskit.circuit import QuantumCircuit, Parameter
-
+from qiskit.circuit import Parameter, QuantumCircuit
 from qiskit.circuit.library import standard_gates as _std
 
 from . import types
 from .data import Scope, Symbol
 from .exceptions import raise_from_node
-
 
 _BUILTINS = {
     "U": Symbol(
@@ -43,7 +40,7 @@ _BUILTINS = {
 _PHYSICAL_QUBIT_RE = re.compile(r"\$(?P<index>\d+)")
 
 
-def physical_qubit_index(name: Union[str, Symbol]) -> Optional[int]:
+def physical_qubit_index(name: str | Symbol) -> int | None:
     """If this name is a physical qubit, return its integer index.  If not, return ``None``."""
     if isinstance(name, Symbol):
         name = name.name
@@ -70,7 +67,7 @@ class AddressingMode:
     """
 
     _Mode = enum.Enum("_Mode", ["UNKNOWN", "PHYSICAL", "VIRTUAL"])
-    (_UNKNOWN, _PHYSICAL, _VIRTUAL) = (_Mode.UNKNOWN, _Mode.PHYSICAL, _Mode.VIRTUAL)
+    _UNKNOWN, _PHYSICAL, _VIRTUAL = (_Mode.UNKNOWN, _Mode.PHYSICAL, _Mode.VIRTUAL)
 
     def __init__(self):
         self._state = self._UNKNOWN
@@ -188,12 +185,15 @@ class SymbolTables:
             if symbol.scope is Scope.GLOBAL
             else self._top_symbol_table.symbols
         )
-        if (other_symbol := target.get(symbol.name, None)) is not None:
-            if other_symbol.name == symbol.name and other_symbol.scope == other_symbol.scope:
-                raise_from_node(
-                    symbol.definer,
-                    f"Symbol '{symbol.name}' already inserted in symbol table in this scope: {symbol.scope}",
-                )
+        if (
+            (other_symbol := target.get(symbol.name, None)) is not None
+            and other_symbol.name == symbol.name
+            and other_symbol.scope == other_symbol.scope
+        ):
+            raise_from_node(
+                symbol.definer,
+                f"Symbol '{symbol.name}' already inserted in symbol table in this scope: {symbol.scope}",
+            )
         target[symbol.name] = symbol
 
     def globals(self):
@@ -224,16 +224,16 @@ class State:
     """
 
     __slots__ = (
-        "scope",
         "_source",
-        "circuit",
-        "symbol_table",
         "_unique",
         "addressing_mode",
         "all_parameters",
+        "circuit",
+        "scope",
+        "symbol_table",
     )
 
-    def __init__(self, source: Optional[str] = None):
+    def __init__(self, source: str | None = None):
         # We use the entire source, because at the moment, that's what all the error messages
         # expect; the nodes have references to the complete source in their spans.
         self._source = source
@@ -265,7 +265,7 @@ class State:
         """Return a copy of `context` modified to include a new local scope on the stack."""
         new_context = State._new_scope(Scope.LOCAL, context)
         new_context.circuit = context.circuit
-        new_context._unique = context._unique  # pylint: disable=protected-access
+        new_context._unique = context._unique
         return new_context
 
     @classmethod

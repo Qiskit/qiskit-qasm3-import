@@ -12,14 +12,13 @@
 import operator
 
 import pytest
-
 from openqasm3 import ast
 from qiskit.circuit import Clbit, Parameter, Qubit
 
-from qiskit_qasm3_import import types, ConversionError
-from qiskit_qasm3_import.data import Symbol, Scope
-from qiskit_qasm3_import.state import State
+from qiskit_qasm3_import import ConversionError, types
+from qiskit_qasm3_import.data import Scope, Symbol
 from qiskit_qasm3_import.expression import ValueResolver
+from qiskit_qasm3_import.state import State
 
 
 def _make_context(symbols=None):
