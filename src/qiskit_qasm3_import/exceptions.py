@@ -9,7 +9,7 @@
 # Any modifications or derivative works of this code must retain this copyright notice, and modified
 # files need to carry a notice indicating that they have been altered from the originals.
 
-from typing import NoReturn, Optional
+from typing import NoReturn
 
 from openqasm3 import ast
 
@@ -19,7 +19,7 @@ class ConversionError(Exception):
     :class:`~qiskit.circuit.QuantumCircuit`.  This is often due to OpenQASM 3 constructs that have
     no equivalent in Qiskit."""
 
-    def __init__(self, message, node: Optional[ast.QASMNode] = None):
+    def __init__(self, message, node: ast.QASMNode | None = None):
         if node is not None and node.span is not None:
             message = f"{node.span.start_line},{node.span.start_column}: {message}"
         self.message = message
