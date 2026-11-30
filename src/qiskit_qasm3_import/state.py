@@ -67,7 +67,7 @@ class AddressingMode:
     """
 
     _Mode = enum.Enum("_Mode", ["UNKNOWN", "PHYSICAL", "VIRTUAL"])
-    (_UNKNOWN, _PHYSICAL, _VIRTUAL) = (_Mode.UNKNOWN, _Mode.PHYSICAL, _Mode.VIRTUAL)
+    _UNKNOWN, _PHYSICAL, _VIRTUAL = (_Mode.UNKNOWN, _Mode.PHYSICAL, _Mode.VIRTUAL)
 
     def __init__(self):
         self._state = self._UNKNOWN
