@@ -10,7 +10,8 @@
 # files need to carry a notice indicating that they have been altered from the originals.
 
 import enum
-from typing import Any, Optional
+from typing import Any
+
 from openqasm3 import ast
 
 from . import types
@@ -35,7 +36,7 @@ class Scope(enum.Enum):
 class Symbol:
     """An internal symbol used during parsing."""
 
-    __slots__ = ("name", "data", "type", "scope", "definer")
+    __slots__ = ("data", "definer", "name", "scope", "type")
 
     def __init__(
         self,
@@ -43,7 +44,7 @@ class Symbol:
         data: Any,
         type: types.Type,
         scope: Scope,
-        definer: Optional[ast.QASMNode] = None,
+        definer: ast.QASMNode | None = None,
     ):
         self.name = name
         self.data = data

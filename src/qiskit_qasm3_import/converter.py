@@ -15,18 +15,13 @@ __all__ = ["ConvertVisitor"]
 
 import re
 import string
-import sys
 import warnings
+from collections.abc import Callable, Iterator, Sequence
+from typing import TYPE_CHECKING, Any, NoReturn
 
-if sys.version_info < (3, 9):
-    from typing import Iterator, Sequence
-else:
-    from collections.abc import Iterator, Sequence
-from typing import Any, Callable, List, NoReturn, Optional, Tuple, Union, TYPE_CHECKING
-
+import qiskit
 from openqasm3 import ast
 from openqasm3.visitor import QASMVisitor
-import qiskit
 from qiskit.circuit import (
     ClassicalRegister,
     Clbit,
@@ -37,19 +32,19 @@ from qiskit.circuit import (
     QuantumRegister,
     Qubit,
 )
+from qiskit.circuit.library import standard_gates as _std
 from qiskit.transpiler import Layout
 from qiskit.transpiler.layout import TranspileLayout
-from qiskit.circuit.library import standard_gates as _std
 
 from . import types
 from .data import Scope, Symbol
 from .exceptions import ConversionError, raise_from_node
 from .expression import ValueResolver, resolve_condition
-from .state import State, LocalScope, GateScope, add_dummy_parameter_reference
+from .state import GateScope, LocalScope, State, add_dummy_parameter_reference
 
 if TYPE_CHECKING:
     # Only present in Qiskit 2.1+, but this is `TYPE_CHECKING`, so we're ok.
-    import qiskit.circuit.annotation
+    import qiskit.circuit.annotation  # noqa: TC004 (false positive: ruff thinks we use it more)
 
 # This regex in `_VERSION_RE` is taken from
 #       https://packaging.python.org/en/latest/specifications/version-specifiers/
@@ -156,7 +151,7 @@ def _escape_qasm2(name: str) -> str:
 
 class GateBuilder:
     def __init__(
-        self, name: str, definition: QuantumCircuit, order: Optional[Sequence[Parameter]] = None
+        self, name: str, definition: QuantumCircuit, order: Sequence[Parameter] | None = None
     ):
         self._name = name
         self._definition = definition
@@ -189,17 +184,13 @@ class ConvertVisitor(QASMVisitor[State]):
     # In some places, such as symbol definitions, we do some simple checks to help everyone's
     # sanity, as the reference package doesn't yet do this.
 
-    # pylint: disable=missing-function-docstring,no-self-use,unused-argument
-
     def __init__(
         self,
-        annotation_handlers: Optional[
-            dict[str, qiskit.circuit.annotation.OpenQASM3Serializer]
-        ] = None,
+        annotation_handlers: dict[str, qiskit.circuit.annotation.OpenQASM3Serializer] | None = None,
     ):
         self.annotation_handlers = annotation_handlers or {}
 
-    def convert(self, node: ast.Program, *, source: Optional[str] = None) -> QuantumCircuit:
+    def convert(self, node: ast.Program, *, source: str | None = None) -> QuantumCircuit:
         """Convert a program node into a :class:`~qiskit.circuit.QuantumCircuit`.
 
         If given, `source` is a string containing the OpenQASM 3 source code that was parsed into
@@ -210,7 +201,6 @@ class ConvertVisitor(QASMVisitor[State]):
 
         state: State = self.visit(node, State(source))
         if state.addressing_mode.is_physical():
-            # pylint: disable=protected-access
             state.circuit._layout = TranspileLayout(
                 initial_layout=Layout.from_qubit_list(state.circuit.qubits),
                 input_qubit_mapping={bit: i for i, bit in enumerate(state.circuit.qubits)},
@@ -277,9 +267,9 @@ class ConvertVisitor(QASMVisitor[State]):
 
     def _broadcast_gate(
         self,
-        arguments: Sequence[Union[Qubit, Sequence[Qubit]]],
+        arguments: Sequence[Qubit | Sequence[Qubit]],
         node: ast.QASMNode,
-    ) -> Iterator[Tuple[Qubit, ...]]:
+    ) -> Iterator[tuple[Qubit, ...]]:
         max_length = max(1 if isinstance(x, Qubit) else len(x) for x in arguments)
 
         def args():
@@ -297,7 +287,6 @@ class ConvertVisitor(QASMVisitor[State]):
         self._require_qiskit_version((2, 1), "annotations", node)
 
         # This import only works in Qiskit 2.1+, which we just checked for.
-        # pylint: disable=import-outside-toplevel,import-error,no-name-in-module
         from qiskit.circuit.annotation import iter_namespaces
 
         for parent in iter_namespaces(node.keyword):
@@ -312,7 +301,7 @@ class ConvertVisitor(QASMVisitor[State]):
 
     def _resolve_generic(
         self, node: ast.Expression, context: State, strict: bool
-    ) -> Tuple[Any, types.Type]:
+    ) -> tuple[Any, types.Type]:
         return ValueResolver(context, strict).resolve(node)
 
     def _resolve_constant_int(self, node: ast.Expression, context: State) -> int:
@@ -327,15 +316,13 @@ class ConvertVisitor(QASMVisitor[State]):
             raise_from_node(node, "required a constant floating-point number")
         return value
 
-    def _resolve_constant_duration(self, node: ast.Expression, context: State) -> Tuple[float, str]:
+    def _resolve_constant_duration(self, node: ast.Expression, context: State) -> tuple[float, str]:
         value, type = self._resolve_generic(node, context, strict=True)
         if not isinstance(type, types.Duration) or not type.const:
             raise_from_node(node, "required a constant duration")
         return value
 
-    def _resolve_angle(
-        self, node: ast.Expression, context: State
-    ) -> Union[float, ParameterExpression]:
+    def _resolve_angle(self, node: ast.Expression, context: State) -> float | ParameterExpression:
         value, type = self._resolve_generic(node, context, strict=False)
         if not isinstance(type, (types.Int, types.Uint, types.Angle, types.Float)):
             raise_from_node(node, "required an angle-like value")
@@ -343,7 +330,7 @@ class ConvertVisitor(QASMVisitor[State]):
 
     def _resolve_carg(
         self, node: ast.Expression, context: State
-    ) -> Union[Clbit, ClassicalRegister, List[Clbit]]:
+    ) -> Clbit | ClassicalRegister | list[Clbit]:
         value, type = self._resolve_generic(node, context, strict=True)
         if not isinstance(type, (types.Bit, types.BitArray)):
             raise_from_node(node, "required a bit or bit register")
@@ -351,7 +338,7 @@ class ConvertVisitor(QASMVisitor[State]):
 
     def _resolve_qarg(
         self, node: ast.Expression, context: State
-    ) -> Union[Qubit, QuantumRegister, List[Qubit]]:
+    ) -> Qubit | QuantumRegister | list[Qubit]:
         value, type = self._resolve_generic(node, context, strict=True)
         if not isinstance(type, (types.Qubit, types.HardwareQubit, types.QubitArray)):
             raise_from_node(node, "required a qubit or qubit register")
@@ -359,7 +346,7 @@ class ConvertVisitor(QASMVisitor[State]):
 
     def _resolve_condition(
         self, node: ast.Expression, context: State
-    ) -> Union[Tuple[ClassicalRegister, int], Tuple[Clbit, bool]]:
+    ) -> tuple[ClassicalRegister, int] | tuple[Clbit, bool]:
         lhs, rhs = resolve_condition(node, context)
         if not isinstance(lhs, (Clbit, ClassicalRegister)):
             name = context.unique_name()
@@ -543,24 +530,21 @@ class ConvertVisitor(QASMVisitor[State]):
 
     def visit_BranchingStatement(self, node: ast.BranchingStatement, context: State) -> State:
         condition = self._resolve_condition(node.condition, context)
-        with context.circuit.if_test(condition) as else_:
-            with LocalScope(context) as inner:
-                for statement in node.if_block:
-                    self.visit(statement, inner)
+        with context.circuit.if_test(condition) as else_, LocalScope(context) as inner:
+            for statement in node.if_block:
+                self.visit(statement, inner)
         if not node.else_block:
             return context
-        with else_:
-            with LocalScope(context) as inner:
-                for statement in node.else_block:
-                    self.visit(statement, inner)
+        with else_, LocalScope(context) as inner:
+            for statement in node.else_block:
+                self.visit(statement, inner)
         return context
 
     def visit_WhileLoop(self, node: ast.WhileLoop, context: State) -> State:
         condition = self._resolve_condition(node.while_condition, context)
-        with context.circuit.while_loop(condition):
-            with LocalScope(context) as inner:
-                for statement in node.block:
-                    self.visit(statement, inner)
+        with context.circuit.while_loop(condition), LocalScope(context) as inner:
+            for statement in node.block:
+                self.visit(statement, inner)
         return context
 
     def visit_ForInLoop(self, node: ast.ForInLoop, context: State) -> State:
@@ -581,14 +565,13 @@ class ConvertVisitor(QASMVisitor[State]):
                 else range(indexset.start, indexset.stop, indexset.step)
             )
         var_type = types.Int() if isinstance(node.type, ast.IntType) else types.Uint()
-        with context.circuit.for_loop(indexset) as parameter:
-            with LocalScope(context) as inner:
-                name = node.identifier.name
-                symbol = Symbol(name, parameter, var_type, Scope.LOCAL, node)
-                inner.symbol_table.insert(symbol)
-                inner.all_parameters.add(parameter)
-                for statement in node.block:
-                    self.visit(statement, inner)
+        with context.circuit.for_loop(indexset) as parameter, LocalScope(context) as inner:
+            name = node.identifier.name
+            symbol = Symbol(name, parameter, var_type, Scope.LOCAL, node)
+            inner.symbol_table.insert(symbol)
+            inner.all_parameters.add(parameter)
+            for statement in node.block:
+                self.visit(statement, inner)
         return context
 
     def visit_Box(self, node: ast.Box, context: State) -> State:
@@ -609,10 +592,9 @@ class ConvertVisitor(QASMVisitor[State]):
                 for annotation in reversed(node.annotations)
             ]
 
-        with context.circuit.box(**kwargs):
-            with LocalScope(context) as inner:
-                for statement in node.body:
-                    self.visit(statement, inner)
+        with context.circuit.box(**kwargs), LocalScope(context) as inner:
+            for statement in node.body:
+                self.visit(statement, inner)
         return context
 
     def visit_DelayInstruction(self, node: ast.DelayInstruction, context: State) -> State:

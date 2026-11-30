@@ -10,14 +10,13 @@
 # files need to carry a notice indicating that they have been altered from the originals.
 
 import pytest
-
 from openqasm3 import ast
-from qiskit.circuit import Clbit, ClassicalRegister, Parameter
+from qiskit.circuit import ClassicalRegister, Clbit, Parameter
 
-from qiskit_qasm3_import import types, ConversionError
-from qiskit_qasm3_import.data import Symbol, Scope
-from qiskit_qasm3_import.expression import resolve_condition
+from qiskit_qasm3_import import ConversionError, types
 from qiskit_qasm3_import.converter import State
+from qiskit_qasm3_import.data import Scope, Symbol
+from qiskit_qasm3_import.expression import resolve_condition
 
 
 def _equal(left: ast.Expression, right: ast.Expression):
