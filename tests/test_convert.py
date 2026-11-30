@@ -1345,8 +1345,9 @@ def test_annotated_boxes():
         },
     )
     expected = QuantumCircuit()
-    with expected.box([MyInt(4), MyStr("hello, world")]), expected.box(
-        [NoPayload("special_unhandled"), NoPayload(), NoPayload()]
+    with (
+        expected.box([MyInt(4), MyStr("hello, world")]),
+        expected.box([NoPayload("special_unhandled"), NoPayload(), NoPayload()]),
     ):
         pass
     assert qc == expected
