@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    Calls to user-defined gates now bind their arguments to the gate's parameters in the order the
+    parameters are declared.  Previously, the arguments were bound in alphabetical order of the
+    parameter names, so a gate such as ``gate g(theta, phi) a { ... }`` called as ``g(0.5, 1.5) a;``
+    received ``theta = 1.5`` and ``phi = 0.5``.

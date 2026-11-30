@@ -417,7 +417,7 @@ class ConvertVisitor(QASMVisitor[State]):
                 self.visit(statement, inner)
         return self._define_gate(
             node.name.name,
-            GateBuilder(node.name.name, inner.circuit),
+            GateBuilder(node.name.name, inner.circuit, order=parameters),
             len(parameters),
             len(bits),
             node,

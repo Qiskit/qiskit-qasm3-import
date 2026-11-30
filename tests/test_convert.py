@@ -570,6 +570,25 @@ def test_parametrised_gate_without_use():
     assert qc.data[0].qubits == tuple(qc.qubits)
 
 
+def test_parametrised_gate_binds_in_declaration_order():
+    # Test that the arguments of a call bind to the parameters in the order of the declaration, even
+    # though `QuantumCircuit.parameters` sorts its parameters by name.
+    source = """
+        qubit q;
+        gate my_gate(theta, phi) a {
+            U(theta, phi, 0) a;
+        }
+        my_gate(0.5, 1.5) q;
+    """
+    qc = parse(source)
+    assert len(qc.data) == 1
+    assert qc.data[0].operation.name == "my_gate"
+
+    expected = QuantumCircuit([Qubit()])
+    expected.u(0.5, 1.5, 0, 0)
+    assert qc.data[0].operation.definition == expected
+
+
 def test_gate_cannot_redefine():
     source = """
         gate x q {
