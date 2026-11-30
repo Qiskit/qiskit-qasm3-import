@@ -136,7 +136,7 @@ Set up your development environment by installing the development requirements
 with pip:
 
 ```bash
-pip install -r requirements-dev.txt tox
+pip install --group dev
 ```
 
 This installs a few more packages than the dependencies of the package at
